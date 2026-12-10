@@ -50,8 +50,22 @@ export async function listTeams() {
   return Team.find().lean();
 }
 
-export async function createTeam(_input: unknown) {
-  throw Object.assign(new Error('Team validation is not implemented yet'), { status: 501 });
+export async function createTeam(input: unknown) {
+  if (!isRecord(input)) throw requestError('Team input must be an object', 400);
+
+  const { name, mascot } = input;
+  const members = input.members ?? [];
+  if (typeof name !== 'string' || name.trim().length === 0) {
+    throw requestError('name is required', 400);
+  }
+  if (typeof mascot !== 'string' || mascot.trim().length === 0) {
+    throw requestError('mascot is required', 400);
+  }
+  if (!Array.isArray(members) || !members.every((member: unknown) => typeof member === 'string' && mongoose.isObjectIdOrHexString(member))) {
+    throw requestError('members must be an array of valid IDs', 400);
+  }
+
+  return Team.create({ name, mascot, members });
 }
 
 export async function getLeaderboard() {
